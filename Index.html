@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Asisten Interaktif Ultimate</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Math Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.1/math.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/algebrite@1.4.1/dist/algebrite.min.js"></script>
+    <script src="https://unpkg.com/nerdamer@1.1.13/all.min.js"></script>
+
+    <!-- Utility & Creative Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.30.1/moment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.30.1/locale/id.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chroma-js/2.4.2/chroma.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chance/1.1.11/chance.min.js"></script>
+
+    <style>
+        @import url('https://rsms.me/inter/inter.css');
+        html { font-family: 'Inter', sans-serif; }
+        body { background-color: #111827; }
+        #chat-container::-webkit-scrollbar { width: 6px; }
+        #chat-container::-webkit-scrollbar-track { background: #1f2937; }
+        #chat-container::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+        .message-bubble { opacity: 0; transform: translateY(20px); animation: fadeIn 0.5s forwards; }
+        .ai-message .prose { color: #d1d5db; max-width: 100%;}
+        .ai-message .prose code { color: #a5b4fc; background-color: #374151; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+        .ai-message .prose pre { background-color: #1f2937; padding: 1rem; border-radius: 0.5rem; }
+        .ai-message .prose a { color: #93c5fd; }
+        .ai-message .prose table { width: 100%; }
+        .ai-message .prose th, .ai-message .prose td { border: 1px solid #4b5563; padding: 6px 12px; }
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+        .thinking-message.prose { color: #a78bfa !important; font-style: italic; }
+        .feature-container { margin: 1rem 0; padding: 1.5rem; background-color: #1f2937; border-radius: 8px; }
+        .map-container { height: 400px; border-radius: 8px; margin-top: 1rem; border: 2px solid #4b5563; }
+        .interactive-input, .interactive-select, .interactive-textarea { background-color: #374151; border: 1px solid #4b5563; border-radius: 6px; padding: 0.5rem 0.75rem; color: white; width: 100%; }
+        .interactive-button { background-color: #4f46e5; color: white; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; transition: background-color 0.2s; border: none; cursor: pointer; }
+        .interactive-button:hover { background-color: #4338ca; }
+        .mic-button.listening { background-color: #ef4444; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        /* Game Styles */
+        .tictactoe-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 240px; height: 240px; margin: 20px auto; }
+        .tictactoe-cell { width: 100%; height: 100%; background-color: #374151; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: bold; cursor: pointer; transition: background-color 0.2s; color: #fff; }
+        .tictactoe-cell:hover:not(.occupied) { background-color: #4b5563; }
+        .dice-visual{width:100px;height:100px;background:#f0fdf4;border-radius:15px;display:flex;align-items:center;justify-content:center}.dice-face{width:80px;height:80px;display:grid;grid-template-areas:"a . c" ". e ." "d . b";gap:4px}.dice-dot{width:20px;height:20px;background-color:#1a202c;border-radius:50%}.dice-dot.a{grid-area:a}.dice-dot.b{grid-area:b}.dice-dot.c{grid-area:c}.dice-dot.d{grid-area:d}.dice-dot.e{grid-area:e}.dice-dot.f{grid-area:f}.dice-dot.g{grid-area:g}
+        .game-board-2048{width:280px;height:280px;background:rgba(187,173,160,0.5);border-radius:12px;padding:8px;display:grid;grid-template-columns:repeat(4,1fr);grid-gap:8px;position:relative}.tile-2048{background:rgba(238,228,218,0.35);border-radius:6px;width:60px;height:60px;display:flex;justify-content:center;align-items:center;font-size:1.5rem;font-weight:bold;transition:all .15s ease-in-out}.tile-2048-2{background:#eee4da;color:#776e65}.tile-2048-4{background:#ede0c8;color:#776e65}.tile-2048-8{background:#f2b179;color:#f9f6f2}.tile-2048-16{background:#f59563;color:#f9f6f2}.tile-2048-32{background:#f67c5f;color:#f9f6f2}.tile-2048-64{background:#f65e3b;color:#f9f6f2}.tile-2048-128{background:#edcf72;color:#f9f6f2;font-size:1.3rem}.tile-2048-256{background:#edcc61;color:#f9f6f2;font-size:1.3rem}.tile-2048-512{background:#edc850;color:#f9f6f2;font-size:1.3rem}.tile-2048-1024{background:#edc53f;color:#f9f6f2;font-size:1.1rem}.tile-2048-2048{background:#edc22e;color:#f9f6f2;font-size:1.1rem;box-shadow:0 0 20px rgba(243,215,116,.6)}
+    </style>
+</head>
+<body class="text-gray-200">
+    <div class="flex flex-col h-screen max-w-4xl mx-auto p-4">
+        <header class="text-center mb-4 py-4">
+             <h1 class="text-3xl font-bold text-white tracking-tight flex items-center justify-center gap-3">
+                <svg class="w-8 h-8 text-indigo-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.898 20.562L16.25 22.5l-.648-1.938a3.375 3.375 0 00-2.685-2.685L11.25 18l1.938-.648a3.375 3.375 0 002.685-2.685L16.25 13.5l.648 1.938a3.375 3.375 0 002.685 2.685L21.75 18l-1.938.648a3.375 3.375 0 00-2.685 2.685z" /></svg>
+                AI Asisten Interaktif Ultimate
+            </h1>
+        </header>
+
+        <div id="chat-container" class="flex-1 overflow-y-auto pr-2 space-y-6">
+            <div class="message-bubble flex gap-3">
+                <div class="w-8 h-8 rounded-full bg-indigo-500 flex-shrink-0 flex items-center justify-center font-bold text-white">AI</div>
+                <div class="ai-message bg-gray-800 rounded-xl p-4 max-w-full prose">
+                    <p>Selamat datang di versi Ultimate! Saya adalah gabungan dari semua fitur terbaik.</p>
+                    <p>Kini Anda bisa melakukan kalkulasi matematika, bermain game, menggunakan utilitas canggih, hingga menyimpan file rahasia Anda. Coba gunakan suara Anda dengan menekan tombol mikrofon!</p>
+                    <p>Ketik <a href="#" class="example-link">panduan</a> untuk melihat semua yang bisa saya lakukan sekarang.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-6">
+            <form id="input-form" class="flex items-center gap-3">
+                <textarea id="expression" rows="1" class="w-full bg-gray-800 border border-gray-700 rounded-lg p-3 text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition resize-none" placeholder="Ketik permintaan atau klik mikrofon..."></textarea>
+                <button type="button" id="mic-btn" class="mic-button bg-gray-600 hover:bg-gray-700 text-white p-3 rounded-full transition duration-300 flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6"><path d="M8.25 4.5a3.75 3.75 0 117.5 0v8.25a3.75 3.75 0 11-7.5 0V4.5z" /><path d="M6 10.5a.75.75 0 01.75.75v1.5a5.25 5.25 0 1010.5 0v-1.5a.75.75 0 011.5 0v1.5a6.75 6.75 0 11-13.5 0v-1.5A.75.75 0 016 10.5z" /></svg>
+                </button>
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold p-3 rounded-full transition duration-300 shadow-lg flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6"><path d="M3.478 2.405a.75.75 0 00-.926.94l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.405z" /></svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- Core Variables & Setup ---
+    const chatContainer = document.getElementById('chat-container');
+    const inputForm = document.getElementById('input-form');
+    const expressionEl = document.getElementById('expression');
+    const micBtn = document.getElementById('mic-btn');
+    moment.locale('id');
+    window.activeCharts = {};
+    window.activeMaps = {};
+    let waitingForApiKey = null;
+    let db;
+
+    // --- IndexedDB Setup for Secret Files ---
+    function initDB() {
+        const request = indexedDB.open('SecretFileDB', 1);
+        request.onerror = (event) => console.error("IndexedDB error:", event.target.errorCode);
+        request.onsuccess = (event) => db = event.target.result;
+        request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            db.createObjectStore('files', { keyPath: 'id', autoIncrement: true });
+        };
+    }
+    initDB();
+
+    // --- Event Listeners ---
+    expressionEl.addEventListener('input', () => {
+        expressionEl.style.height = 'auto';
+        expressionEl.style.height = `${expressionEl.scrollHeight}px`;
+    });
+    inputForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const query = expressionEl.value.trim();
+        if (query) {
+            processUserInput(query);
+            expressionEl.value = '';
+            expressionEl.style.height = 'auto';
+        }
+    });
+    chatContainer.addEventListener('click', (e) => {
+        if (e.target.classList.contains('example-link')) {
+            e.preventDefault();
+            const query = e.target.textContent;
+            expressionEl.value = query;
+            expressionEl.focus();
+            processUserInput(query);
+        }
+    });
+
+    // --- Web Speech API ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+        const recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.lang = 'id-ID';
+        recognition.interimResults = false;
+
+        micBtn.addEventListener('click', () => {
+            if (micBtn.classList.contains('listening')) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        });
+
+        recognition.onstart = () => micBtn.classList.add('listening');
+        recognition.onend = () => micBtn.classList.remove('listening');
+        recognition.onerror = (event) => {
+            console.error('Speech recognition error', event.error);
+            micBtn.classList.remove('listening');
+        };
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            expressionEl.value = transcript;
+            processUserInput(transcript);
+        };
+    } else {
+        micBtn.style.display = 'none';
+    }
+
+    // --- Core Chat Functions ---
+    function addMessage(sender, content, messageId = `msg-${Date.now()}`) {
+        let bubble;
+        const icon = sender === 'notification' ? 'ðŸ””' : 'AI';
+        const bgColor = sender === 'notification' ? 'bg-yellow-500' : 'bg-indigo-500';
+        if (sender === 'user') {
+            bubble = `<div class="message-bubble flex justify-end"><div class="bg-indigo-600 rounded-xl p-4 max-w-lg text-white">${escapeHtml(content)}</div></div>`;
+        } else {
+            bubble = `<div id="${messageId}" class="message-bubble flex gap-3"><div class="w-8 h-8 rounded-full ${bgColor} flex-shrink-0 flex items-center justify-center font-bold text-white">${icon}</div><div class="ai-message bg-gray-800 rounded-xl p-4 max-w-full prose">${content}</div></div>`;
+        }
+        chatContainer.insertAdjacentHTML('beforeend', bubble);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        return messageId;
+    }
+    function addThinkingMessage(content) {
+        const id = `thinking-${Date.now()}`;
+        const bubble = `<div id="${id}" class="message-bubble flex gap-3"><div class="w-8 h-8 rounded-full bg-purple-500 flex-shrink-0 flex items-center justify-center font-bold text-white">ðŸ¤”</div><div class="ai-message thinking-message rounded-xl p-4 max-w-full prose">${marked.parse(content)}</div></div>`;
+        chatContainer.insertAdjacentHTML('beforeend', bubble);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        return id;
+    }
+    function updateMessage(id, newContent) {
+        const msgEl = document.getElementById(id);
+        if (msgEl) {
+            const aiMsg = msgEl.querySelector('.ai-message');
+            if (aiMsg) {
+                if (aiMsg.classList.contains('thinking-message')) {
+                    aiMsg.classList.remove('thinking-message');
+                    const iconEl = msgEl.querySelector('.bg-purple-500');
+                    if(iconEl) {
+                        iconEl.className = iconEl.className.replace('bg-purple-500', 'bg-indigo-500');
+                        iconEl.textContent = 'AI';
+                    }
+                }
+                aiMsg.innerHTML = newContent;
+            }
+        }
+    }
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // --- Main Input Processor ---
+    async function processUserInput(query) {
+        if (waitingForApiKey) {
+            addMessage('user', '********');
+            localStorage.setItem(`${waitingForApiKey}_api_key`, query);
+            const modelName = waitingForApiKey.charAt(0).toUpperCase() + waitingForApiKey.slice(1);
+            updateMessage(addThinkingMessage(`Menyimpan...`), marked.parse(`âœ… **API Key ${modelName} berhasil disimpan!**`));
+            waitingForApiKey = null;
+            return;
+        }
+
+        addMessage('user', query);
+        const thinkingId = addThinkingMessage("Menganalisis permintaan Anda...");
+        
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const { result, error } = calculateExpression(query);
+        let responseContent = error ? marked.parse(`âŒ **Error:** ${error}`) : result;
+        updateMessage(thinkingId, responseContent);
+    }
+    
+    // --- Command Router ---
+    function calculateExpression(query) {
+        const cleanQuery = query.trim().toLowerCase();
+
+        // Pro Features
+        if (cleanQuery === 'panduan' || cleanQuery === 'help') return { result: createHelpGuide() };
+        if (cleanQuery.startsWith('peta:')) return { result: createInteractiveMap(query.substring(5).trim()) };
+        if (cleanQuery === 'buka file rahasia') return { result: createFileManagerInterface() };
+        
+        const timeCapsuleMatch = query.match(/^waktu:\s*(.*?)\s*\|\s*(.*)/is);
+        if (timeCapsuleMatch) return { result: setTimeCapsule(timeCapsuleMatch[1].trim(), timeCapsuleMatch[2].trim()) };
+        if (cleanQuery === 'chat waktu dulu') return { result: viewTimeCapsules() };
+
+        const apiKeyMatch = cleanQuery.match(/^apikey\s+(chatgpt|gemini|claude|deepseek)$/);
+        if (apiKeyMatch) {
+            waitingForApiKey = apiKeyMatch[1];
+            const modelName = apiKeyMatch[1].charAt(0).toUpperCase() + apiKeyMatch[1].slice(1);
+            return { result: marked.parse(`ðŸ”‘ **Masukkan API key untuk ${modelName}:**`) };
+        }
+        
+        // Creative & Productivity Features
+        if (cleanQuery.includes('kalender')) return { result: createCalendarView() };
+        if (cleanQuery.includes('password') || cleanQuery.includes('kata sandi')) return { result: createPasswordGenerator() };
+        if (cleanQuery.includes('gambar') || cleanQuery.includes('drawing')) return { result: createDrawingCanvas() };
+        if (cleanQuery.includes('koding') || cleanQuery.includes('coding')) return { result: createCodingArea() };
+
+        // Interactive Utilities
+        if (cleanQuery.includes('jadwal solat')) return { result: createInteractivePrayerSchedule() };
+        if (cleanQuery.includes('kode qr')) return { result: createInteractiveQRCodeGenerator() };
+        if (cleanQuery.includes('analisis warna')) return { result: createInteractiveColorAnalyzer() };
+        if (cleanQuery.includes('kepribadian acak')) return { result: createInteractivePersonalityGenerator() };
+        if (cleanQuery.includes('grafik') || cleanQuery.includes('chart')) return { result: createInteractiveChart() };
+        
+        // Search & Organization
+        if (cleanQuery.includes('wikipedia')) return { result: createWikipediaSearch() };
+        if (cleanQuery.includes('notepad')) return { result: handleNotepadRequest(cleanQuery) };
+        if (cleanQuery.includes('todo') || cleanQuery.includes('list')) return { result: handleTodoRequest(cleanQuery) };
+        
+        // Time & Date
+        if (cleanQuery.includes('waktu sekarang') || cleanQuery.includes('jam sekarang')) return { result: createCurrentTimeDisplay() };
+        if (cleanQuery.includes('bulan sekarang') || cleanQuery.includes('bulan apa')) return { result: createCurrentMonthDisplay() };
+        if (cleanQuery.includes('tanggal hari ini') || cleanQuery.includes('tanggal sekarang')) return { result: createCurrentDateDisplay() };
+        
+        // Games
+        if (cleanQuery.includes('lempar dadu') || cleanQuery.includes('bermain dadu')) return { result: createDiceGame() };
+        if (cleanQuery.includes('bermain 2048') || cleanQuery.includes('game 2048')) return { result: create2048Game() };
+        if (cleanQuery.includes('tictactoe') || cleanQuery.includes('tic tac toe')) return { result: createTicTacToeGame() };
+
+        // Math Libraries Router
+        try {
+            if (['solve', 'diff', 'integrate'].some(k => cleanQuery.startsWith(k))) {
+                return { result: `âœ… **Hasil Nerdamer:** \`\`\`\n${nerdamer(query).toString()}\n\`\`\`` };
+            }
+            if (['simplify', 'factor', 'expand'].some(k => cleanQuery.startsWith(k))) {
+                return { result: `âœ… **Hasil Algebrite:** \`\`\`\n${Algebrite.run(query)}\n\`\`\`` };
+            }
+            const result = math.evaluate(query);
+            return { result: `âœ… **Hasil Math.js:** \`\`\`\n${math.format(result, { precision: 14 })}\n\`\`\`` };
+        } catch (e) {
+            // If it fails, don't return an error yet, it might be an unknown command
+        }
+
+        return { error: "Perintah tidak dikenali. Ketik 'panduan' untuk bantuan." };
+    }
+    
+    // --- FEATURE IMPLEMENTATIONS ---
+
+    function createHelpGuide() {
+        return marked.parse(`
+### ðŸ“š Panduan Perintah AI Ultimate
+
+| Kategori | Perintah | Deskripsi & Contoh |
+|---|---|---|
+| **Fitur Pro** | \`panduan\` | Menampilkan panduan ini. |
+| | \`peta: [lokasi]\` | Menampilkan peta global. *Contoh: peta: menara eiffel* |
+| | \`buka file rahasia\` | Membuka pengelola file pribadi Anda di browser. |
+| | \`waktu: [kapan] | [pesan]\` | Kirim pesan ke masa depan. *Contoh: waktu: 1 jam | istirahat* |
+| | \`chat waktu dulu\` | Melihat pesan masa lalu yang telah tiba. |
+| **Game** | \`tictactoe\` | Bermain Tic-Tac-Toe melawan AI. |
+| | \`lempar dadu\` | Melempar dadu virtual. |
+| | \`main 2048\` | Memainkan game puzzle 2048. |
+| **Kreatif & Produktivitas** | \`gambar\` | Membuka kanvas untuk menggambar (bisa diunduh). |
+| | \`buat kata sandi\` | Membuat kata sandi acak yang aman. |
+| | \`kalender umum\` | Melihat kalender 30 hari ke depan. |
+| | \`koding\` | Area untuk menulis dan menyalin kode. |
+| **Utilitas** | \`jadwal solat\` | Mencari jadwal sholat berdasarkan kota di Indonesia. |
+| | \`buat kode qr\` | Membuat QR code dari teks atau link. |
+| | \`analisis warna\` | Menganalisis kode warna (HEX/RGB). |
+| | \`grafik\` | Membuat grafik dari data yang Anda masukkan. |
+| **Organisasi & Info** | \`wikipedia\` | Mencari ringkasan artikel dari Wikipedia. |
+| | \`notepad [1-4]\` | Menyimpan catatan di 4 slot berbeda. |
+| | \`todo list\` | Mengelola daftar tugas. |
+| **Matematika** | \`solve(...)\`, \`diff(...)\` | Menyelesaikan persamaan, turunan, integral (Nerdamer). |
+| | \`simplify(...)\` | Menyederhanakan ekspresi aljabar (Algebrite). |
+| | \`1+1\`, \`sqrt(16)\` | Perhitungan standar (Math.js). |
+        `);
+    }
+
+    window.createInteractiveMap = (locationQuery = "Indonesia") => {
+        const id = `map-${Date.now()}`;
+        setTimeout(() => window.searchMapLocation(id, locationQuery), 100);
+        return `
+        <div class="feature-container" id="${id}">
+             <h3 class="text-lg font-bold">ðŸ—ºï¸ Peta Interaktif Global</h3>
+             <p class="text-sm text-gray-400 mb-4">Cari lokasi manapun di seluruh dunia.</p>
+             <div class="flex gap-2">
+                <input type="text" id="location-input-${id}" class="interactive-input flex-grow" value="${escapeHtml(locationQuery)}" placeholder="Contoh: Paris, Prancis">
+                <button onclick="window.searchMapLocation('${id}', document.getElementById('location-input-${id}').value)" class="interactive-button">Cari</button>
+            </div>
+            <div id="map-container-${id}" class="map-container mt-4">Memuat peta...</div>
+        </div>`;
+    }
+    window.searchMapLocation = async (id, query) => {
+        const container = document.getElementById(`map-container-${id}`);
+        if (!query) { container.innerHTML = "Lokasi tidak boleh kosong."; return; }
+        container.innerHTML = `Mencari "${escapeHtml(query)}"...`;
+        try {
+            const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
+            const data = await response.json();
+            if (data.length === 0) throw new Error("Lokasi tidak ditemukan.");
+            
+            const { lat, lon, display_name } = data[0];
+            container.innerHTML = ''; 
+            
+            if (window.activeMaps[id] && window.activeMaps[id].getContainer()) {
+                 window.activeMaps[id].setView([lat, lon], 13);
+            } else {
+                const map = L.map(container).setView([lat, lon], 13);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+                window.activeMaps[id] = map;
+            }
+            L.marker([lat, lon]).addTo(window.activeMaps[id]).bindPopup(display_name).openPopup();
+
+        } catch (error) {
+            container.innerHTML = `<p class="text-red-400">Error: ${error.message}</p>`;
+        }
+    }
+
+    function createFileManagerInterface() {
+        setTimeout(window.displaySecretFiles, 100);
+        return `
+        <div class="feature-container">
+            <h3 class="text-lg font-bold">ðŸ—„ï¸ Pengelola File Rahasia</h3>
+            <p class="text-sm text-gray-400 mb-4">File Anda disimpan aman di IndexedDB browser.</p>
+            <div class="bg-gray-900 p-3 rounded-lg">
+                <label class="interactive-button bg-green-600 hover:bg-green-700 cursor-pointer">
+                    <span>Unggah File Baru</span>
+                    <input type="file" class="hidden" onchange="window.handleFileUpload(event)">
+                </label>
+                <div id="secret-file-list" class="mt-4 space-y-2">Memuat file...</div>
+            </div>
+        </div>
+        `;
+    }
+    window.handleFileUpload = (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const fileData = { name: file.name, type: file.type, size: file.size, content: e.target.result, timestamp: Date.now() };
+            const tx = db.transaction('files', 'readwrite');
+            tx.objectStore('files').add(fileData);
+            tx.oncomplete = window.displaySecretFiles;
+        };
+        reader.readAsDataURL(file);
+    }
+    window.displaySecretFiles = () => {
+        const fileListDiv = document.getElementById('secret-file-list');
+        if (!fileListDiv) return;
+        const request = db.transaction('files', 'readonly').objectStore('files').getAll();
+        request.onsuccess = () => {
+            const files = request.result;
+            if (files.length === 0) {
+                fileListDiv.innerHTML = '<p class="text-gray-400">Tidak ada file yang disimpan.</p>'; return;
+            }
+            fileListDiv.innerHTML = files.map(file => `
+                <div class="flex items-center justify-between bg-gray-800 p-2 rounded">
+                    <div>
+                        <a href="${file.content}" download="${file.name}" class="text-indigo-400 hover:underline">${escapeHtml(file.name)}</a>
+                        <p class="text-xs text-gray-500">${(file.size / 1024).toFixed(2)} KB - ${moment(file.timestamp).fromNow()}</p>
+                    </div>
+                    <button onclick="window.deleteSecretFile(${file.id})" class="text-red-500 hover:text-red-400 p-1">Hapus</button>
+                </div>
+            `).join('');
+        };
+    }
+    window.deleteSecretFile = (id) => {
+        const tx = db.transaction('files', 'readwrite');
+        tx.objectStore('files').delete(id);
+        tx.oncomplete = window.displaySecretFiles;
+    }
+
+    window.createTicTacToeGame = () => {
+        const id = `tictactoe-${Date.now()}`;
+        window.ticTacToeStates = window.ticTacToeStates || {};
+        window.ticTacToeStates[id] = { board: Array(9).fill(null), isGameOver: false };
+        setTimeout(() => {
+            const statusDiv = document.getElementById(`status-${id}`);
+            if (statusDiv) statusDiv.textContent = 'Anda (X) memulai permainan.';
+        }, 100);
+        
+        let cells = Array.from({length: 9}, (_, i) => `<div class="tictactoe-cell" onclick="window.playerMove(${i}, '${id}')"></div>`).join('');
+        return `
+        <div class="feature-container text-center" id="${id}">
+            <h3 class="text-lg font-bold">âš”ï¸ Tic Tac Toe vs AI</h3>
+            <div id="status-${id}" class="my-2 h-6"></div>
+            <div class="tictactoe-board">${cells}</div>
+            <button onclick="window.resetTicTacToe('${id}')" class="interactive-button mt-2">Mulai Ulang</button>
+        </div>`;
+    }
+    window.playerMove = (index, id) => {
+        const state = window.ticTacToeStates[id];
+        if (state.isGameOver || state.board[index]) return;
+        state.board[index] = 'X';
+        updateTicTacToeBoard(id);
+        if (checkWinner(id)) return;
+        document.getElementById(`status-${id}`).textContent = 'AI (O) sedang berpikir...';
+        setTimeout(() => { aiMove(id); updateTicTacToeBoard(id); checkWinner(id); }, 500);
+    }
+    function aiMove(id) {
+        const state = window.ticTacToeStates[id];
+        let availableMoves = [];
+        state.board.forEach((cell, index) => { if (!cell) availableMoves.push(index); });
+        if (availableMoves.length > 0) {
+            const move = availableMoves[Math.floor(Math.random() * availableMoves.length)];
+            state.board[move] = 'O';
+        }
+    }
+    function checkWinner(id) {
+        const state = window.ticTacToeStates[id];
+        const statusDiv = document.getElementById(`status-${id}`);
+        const winningCombos = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        for (const combo of winningCombos) {
+            const [a, b, c] = combo;
+            if (state.board[a] && state.board[a] === state.board[b] && state.board[a] === state.board[c]) {
+                state.isGameOver = true;
+                statusDiv.textContent = `${state.board[a]} Menang!`; return true;
+            }
+        }
+        if (!state.board.includes(null)) {
+            state.isGameOver = true; statusDiv.textContent = "Permainan Seri!"; return true;
+        }
+        statusDiv.textContent = `Giliran ${state.board.filter(Boolean).length % 2 === 0 ? 'Anda (X)' : 'AI (O)'}`;
+        return false;
+    }
+    function updateTicTacToeBoard(id) {
+        const state = window.ticTacToeStates[id];
+        const boardEl = document.getElementById(id).querySelector('.tictactoe-board');
+        boardEl.childNodes.forEach((cell, index) => {
+            cell.textContent = state.board[index];
+            cell.className = 'tictactoe-cell';
+            if(state.board[index]) cell.classList.add('occupied', state.board[index]);
+        });
+    }
+    window.resetTicTacToe = (id) => {
+        const gameContainer = document.getElementById(id);
+        gameContainer.outerHTML = createTicTacToeGame();
+    }
+
+    window.createDrawingCanvas = () => {
+        const id = `draw-${Date.now()}`;
+        setTimeout(() => window.initializeCanvas(id), 100);
+        return `
+        <div class="feature-container" id="${id}">
+            <h3 class="text-lg font-bold">ðŸŽ¨ Kanvas Gambar Pro</h3>
+            <div class="flex flex-wrap items-center gap-4 mb-3 bg-gray-900 p-2 rounded-lg">
+                <label>Warna: <input type="color" id="color-picker-${id}" value="#FFFFFF" onchange="window.changeDrawColor('${id}')"></label>
+                <label>Ukuran: <input type="range" id="brush-size-${id}" min="1" max="50" value="5" class="w-24" onchange="window.changeDrawSize('${id}')"></label>
+                <button onclick="window.setEraserMode('${id}')" class="interactive-button bg-gray-600 hover:bg-gray-500 text-sm p-2">Penghapus</button>
+                <button onclick="window.clearCanvas('${id}')" class="interactive-button bg-red-600 hover:bg-red-700 text-sm p-2">Bersihkan</button>
+                <a id="download-link-${id}" onclick="window.downloadCanvas('${id}')" class="interactive-button bg-green-600 hover:bg-green-700 text-sm p-2" download="gambar.png">Unduh</a>
+            </div>
+            <canvas id="canvas-${id}" class="bg-gray-700 border-2 border-gray-600 rounded-lg w-full cursor-crosshair" style="touch-action: none;"></canvas>
+        </div>`;
+    }
+    window.downloadCanvas = (id) => {
+        const canvas = document.getElementById(`canvas-${id}`);
+        const link = document.getElementById(`download-link-${id}`);
+        link.href = canvas.toDataURL('image/png');
+    }
+
+    // --- Time Capsule Feature ---
+    function setTimeCapsule(when, message) {
+        try {
+            const capsules = JSON.parse(localStorage.getItem('timeCapsules') || '[]');
+            const targetTime = moment().add(moment.duration(when)).valueOf();
+            if (isNaN(targetTime)) throw new Error("Format waktu tidak valid.");
+            capsules.push({ targetTime, message, id: Date.now() });
+            localStorage.setItem('timeCapsules', JSON.stringify(capsules));
+            return marked.parse(`âœ… **Pesan Waktu Disimpan!** Akan tiba sekitar **${moment(targetTime).format('lll')}**.`);
+        } catch (e) {
+            return marked.parse(`âŒ **Error:** Format waktu tidak valid. Gunakan format seperti '1 jam', '30 menit', atau '2 hari'.`);
+        }
+    }
+    function viewTimeCapsules() {
+        const arrived = JSON.parse(localStorage.getItem('arrivedCapsules') || '[]');
+        if (arrived.length === 0) return marked.parse("ðŸ“­ Tidak ada pesan masa lalu yang tiba.");
+        const content = arrived.map(c => `**Dari ${moment(c.targetTime).fromNow()}:**\n> ${escapeHtml(c.message)}`).join('\n\n---\n\n');
+        return marked.parse(`### ðŸ“¬ Pesan Dari Masa Lalu\n\n${content}`);
+    }
+    function checkTimeCapsules() {
+        const capsules = JSON.parse(localStorage.getItem('timeCapsules') || '[]');
+        const arrived = JSON.parse(localStorage.getItem('arrivedCapsules') || '[]');
+        const now = Date.now();
+        const remaining = [];
+        let newArrival = false;
+        capsules.forEach(c => {
+            if (now >= c.targetTime) {
+                arrived.unshift(c);
+                newArrival = true;
+            } else {
+                remaining.push(c);
+            }
+        });
+        if (newArrival) {
+            localStorage.setItem('timeCapsules', JSON.stringify(remaining));
+            localStorage.setItem('arrivedCapsules', JSON.stringify(arrived));
+            addMessage('notification', marked.parse(`**ðŸ”” Pesan Waktu Tiba!**<br>Sebuah pesan dari masa lalu baru saja tiba. Ketik <a href="#" class="example-link">chat waktu dulu</a> untuk melihatnya.`));
+        }
+    }
+    
+    // --- Ported Features ---
+    function createCalendarView() {
+        const today = moment();
+        let calendarHtml = `<div class="grid grid-cols-7 gap-1 text-center text-sm">`;
+        moment.weekdaysMin().forEach(day => { calendarHtml += `<div class="font-bold text-indigo-300">${day}</div>`; });
+        for(let i = 0; i < 35; i++) {
+            const day = moment().add(i, 'days');
+            calendarHtml += `<div class="p-2 rounded-lg ${day.isSame(today, 'day') ? 'bg-indigo-600 text-white font-bold' : 'bg-gray-700'}"><div class="text-xs">${day.format('MMM')}</div><div>${day.format('D')}</div></div>`;
+        }
+        calendarHtml += `</div>`;
+        return `<div class="feature-container"><h3 class="text-lg font-bold">ðŸ—“ï¸ Kalender 35 Hari</h3><p class="text-sm text-gray-400 mb-4">Menampilkan tanggal dari hari ini.</p>${calendarHtml}</div>`;
+    }
+    function createPasswordGenerator() {
+        const id = `password-${Date.now()}`;
+        return `
+        <div class="feature-container" id="${id}">
+            <h3 class="text-lg font-bold">ðŸ”‘ Generator Kata Sandi</h3>
+            <div class="bg-gray-900 p-3 rounded-lg flex items-center gap-3 mb-4"><code id="password-result-${id}" class="text-lg text-green-300 flex-grow break-all"></code><button onclick="window.copyToClipboard('password-result-${id}')" class="interactive-button text-sm p-2">Salin</button></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="space-y-2"><label class="flex items-center gap-2"><input type="checkbox" id="upper-${id}" checked>Huruf Besar</label><label class="flex items-center gap-2"><input type="checkbox" id="lower-${id}" checked>Huruf Kecil</label><label class="flex items-center gap-2"><input type="checkbox" id="numbers-${id}" checked>Angka</label><label class="flex items-center gap-2"><input type="checkbox" id="symbols-${id}">Simbol</label></div><div><label>Panjang: <span id="length-label-${id}">16</span></label><input type="range" id="length-${id}" min="8" max="32" value="16" class="w-full" oninput="document.getElementById('length-label-${id}').textContent = this.value"></div></div>
+            <button onclick="window.generatePassword('${id}')" class="interactive-button w-full mt-4">Buat Baru ðŸ”„</button>
+        </div>`;
+    }
+    function createCodingArea() {
+        const id = `code-${Date.now()}`;
+        const sampleCode = `function helloWorld() {\n  console.log("Halo, Dunia Koding!");\n}`;
+        return `
+        <div class="feature-container" id="${id}"><h3 class="text-lg font-bold">ðŸ’» Area Koding</h3><p class="text-sm text-gray-400 mb-2">Tulis atau tempel kode Anda di sini.</p><div class="flex justify-end mb-2"><button onclick="window.copyToClipboard('code-input-${id}')" class="interactive-button text-sm p-2">Salin Kode</button></div><textarea id="code-input-${id}" class="interactive-textarea w-full h-64 font-mono text-sm">${sampleCode}</textarea></div>`;
+    }
+    function createInteractivePrayerSchedule() {
+        const id = `prayer-${Date.now()}`;
+        return `
+        <div class="feature-container" id="${id}"><h3 class="text-lg font-bold">ðŸ•Œ Jadwal Sholat</h3><p class="text-sm text-gray-400 mb-4">Masukkan kota di Indonesia untuk melihat jadwal sholat.</p><div class="flex gap-2"><input type="text" id="city-input-${id}" class="interactive-input flex-grow" value="Jakarta" placeholder="Contoh: Bandung"><button onclick="window.fetchPrayerTimes('${id}')" class="interactive-button">Cari</button></div><div id="result-${id}" class="mt-4"></div></div>`;
+    }
+    function createInteractiveQRCodeGenerator() {
+        const id = `qr-${Date.now()}`;
+        return `
+        <div class="feature-container" id="${id}"><h3 class="text-lg font-bold">ðŸ“² Generator Kode QR</h3><p class="text-sm text-gray-400 mb-4">Ketik teks untuk membuat QR code secara real-time.</p><input type="text" id="text-input-${id}" class="interactive-input" placeholder="Ketik teks Anda..." oninput="window.updateQRCode('${id}')"><div class="text-center mt-4"><canvas id="canvas-${id}"></canvas></div></div>`;
+    }
+    function createInteractiveColorAnalyzer() {
+        const id = `color-${Date.now()}`;
+        return `
+        <div class="feature-container" id="${id}"><h3 class="text-lg font-bold">ðŸŽ¨ Analisis Warna</h3><p class="text-sm text-gray-400 mb-4">Pilih warna atau ketik kodenya.</p><div class="flex items-center gap-4"><input type="color" id="picker-${id}" value="#5e35b1" oninput="window.updateColorAnalysis('${id}', this.value)" class="w-16 h-16 rounded-lg"><input type="text" id="text-${id}" value="#5e35b1" class="interactive-input flex-grow" oninput="window.updateColorAnalysis('${id}', this.value)"></div><div id="result-${id}" class="mt-4"></div></div>`;
+    }
+    function createInteractivePersonalityGenerator() {
+        const id = `person-${Date.now()}`;
+        return `
+        <div class="feature-container" id="${id}"><h3 class="text-lg font-bold">ðŸ‘¤ Generator Kepribadian Acak</h3><div class="flex justify-between items-center mb-4"><p class="text-sm text-gray-400">Klik untuk membuat profil baru.</p><button onclick="window.regeneratePersonality('${id}')" class="interactive-button">Buat Lagi ðŸ”„</button></div><div id="result-${id}" class="p-4 bg-gray-900 rounded-lg"></div></div>`;
+    }
+    function createInteractiveChart() {
+        const id = `chart-${Date.now()}`;
+        return `
+        <div class="feature-container" id="${id}"><h3 class="text-lg font-bold">ðŸ“Š Grafik Interaktif</h3><p class="text-sm text-gray-400 mb-4">Masukkan data 'Label: nilai1, nilai2, ...' per baris.</p><textarea class="interactive-textarea h-24" id="data-${id}">Pendapatan: 15, 22, 18\nPengeluaran: 10, 14, 12</textarea><div class="flex gap-4 mt-3"><div class="flex-grow"><label class="text-sm">Label X-Axis (koma)</label><input type="text" id="labels-${id}" class="interactive-input" value="Q1, Q2, Q3"></div><div class="flex-grow"><label class="text-sm">Tipe Grafik</label><select id="type-${id}" class="interactive-select"><option value="bar">Bar</option><option value="line">Line</option><option value="pie">Pie</option></select></div><button onclick="window.updateUserChart('${id}')" class="interactive-button self-end">Buat</button></div><div class="mt-4 h-80"><canvas id="canvas-${id}"></canvas></div></div>`;
+    }
+    function createWikipediaSearch() {
+        const id = `wikipedia-${Date.now()}`;
+        return `
+        <div class="feature-container" id="${id}"><h3 class="text-lg font-bold">ðŸ“š Wikipedia Search</h3><p class="text-sm text-gray-400 mb-4">Cari informasi dari Wikipedia.</p><div class="flex gap-2"><input type="text" id="search-input-${id}" class="interactive-input flex-grow" placeholder="Masukkan topik..."><button onclick="window.searchWikipedia('${id}')" class="interactive-button">Cari</button></div><div id="result-${id}" class="mt-4"></div></div>`;
+    }
+    function handleNotepadRequest(query) {
+        const notepadMatch = query.match(/notepad\s*(\d+)/);
+        const notepadNumber = notepadMatch ? parseInt(notepadMatch[1]) : 1;
+        if (notepadNumber < 1 || notepadNumber > 4) return `<div class="feature-container text-red-400">âŒ Error: Notepad hanya tersedia untuk slot 1-4.</div>`;
+        return createNotepadInterface(notepadNumber);
+    }
+    function createNotepadInterface(notepadNumber) {
+        const id = `notepad-${notepadNumber}-${Date.now()}`;
+        const savedNote = localStorage.getItem(`notepad_${notepadNumber}`) || '';
+        return `
+        <div class="feature-container" id="${id}"><h3 class="text-lg font-bold">ðŸ“ Notepad ${notepadNumber}</h3><textarea id="note-content-${id}" class="interactive-textarea h-32" placeholder="Tulis catatan Anda...">${savedNote}</textarea><button onclick="window.saveNotepad('${id}', ${notepadNumber})" class="interactive-button bg-green-600 hover:bg-green-700 mt-2">Simpan</button><div id="response-${id}" class="mt-2 text-sm"></div></div>`;
+    }
+    function handleTodoRequest(query) {
+        const listMatch = query.match(/list\s*(\d+)/);
+        if (listMatch) return showTodoList(parseInt(listMatch[1]));
+        return createTodoInterface();
+    }
+    function createTodoInterface() {
+        const id = `todo-${Date.now()}`;
+        return `
+        <div class="feature-container" id="${id}"><h3 class="text-lg font-bold">âœ… Todo List Manager</h3><div class="flex gap-2"><select id="list-select-${id}" class="interactive-select"><option value="1">List 1</option><option value="2">List 2</option><option value="3">List 3</option></select><button onclick="window.showTodoListUI(document.getElementById('list-select-${id}').value)" class="interactive-button">Lihat</button></div><div class="flex gap-2 mt-2"><input type="text" id="manual-todo-${id}" class="interactive-input flex-grow" placeholder="Tambah item..."><button onclick="window.addTodoItem('${id}')" class="interactive-button">Tambah</button></div><div id="todo-result-${id}" class="mt-2"></div></div>`;
+    }
+    function showTodoList(listNumber) {
+        const savedList = JSON.parse(localStorage.getItem(`todo_list_${listNumber}`) || '[]');
+        let listHTML = savedList.length > 0 ? savedList.map((item, index) => `<div class="flex items-center gap-2 p-2 bg-gray-900 rounded"><input type="checkbox" id="todo-${listNumber}-${index}" ${item.completed ? 'checked' : ''} onchange="window.toggleTodoItem(${listNumber}, ${index}, this.checked)"><label for="todo-${listNumber}-${index}" class="${item.completed ? 'line-through text-gray-500' : ''}">${escapeHtml(item.text)}</label><button onclick="window.deleteTodoItem(${listNumber}, ${index})" class="ml-auto text-red-400">âŒ</button></div>`).join('') : '<p class="text-gray-400 text-center">List kosong</p>';
+        return `<div class="feature-container"><h3 class="text-lg font-bold">ðŸ“‹ Todo List ${listNumber}</h3><div class="space-y-2 mt-4">${listHTML}</div><div class="mt-4"><button onclick="window.clearTodoList(${listNumber})" class="interactive-button bg-red-600">Hapus Semua</button></div></div>`;
+    }
+    function createCurrentTimeDisplay() { const id = `time-${Date.now()}`; return `<div class="feature-container" id="${id}"><h3 class="text-lg font-bold">â° Waktu Sekarang</h3><div class="text-center py-6"><div class="text-4xl font-bold text-indigo-300" id="current-time-${id}"></div><div class="text-lg text-gray-400" id="current-date-${id}"></div></div></div>`; }
+    function createCurrentMonthDisplay() { const id = `month-${Date.now()}`; return `<div class="feature-container" id="${id}"><h3 class="text-lg font-bold">ðŸ“… Bulan Ini</h3><div class="text-center py-6"><div class="text-3xl font-bold text-green-300">${moment().format('MMMM YYYY')}</div><div class="text-lg text-gray-400">Hari dalam bulan ini: ${moment().daysInMonth()}</div></div></div>`; }
+    function createCurrentDateDisplay() { const id = `date-${Date.now()}`; return `<div class="feature-container" id="${id}"><h3 class="text-lg font-bold">ðŸ“† Tanggal Hari Ini</h3><div class="text-center py-6"><div class="text-3xl font-bold text-blue-300">${moment().format('dddd, DD MMMM YYYY')}</div><div class="text-lg text-gray-400">Hari ke-${moment().dayOfYear()} dalam setahun</div></div></div>`; }
+    function createDiceGame() {
+        const id = `dice-${Date.now()}`;
+        return `<div class="feature-container text-center" id="${id}"><h3 class="text-lg font-bold">ðŸŽ² Lempar Dadu</h3><div class="dice-visual mx-auto my-6"><div class="dice-face" id="dice-face-${id}"></div></div><div id="dice-result-${id}" class="text-2xl font-bold text-green-400 mb-4"></div><button onclick="window.rollDice('${id}')" id="roll-btn-${id}" class="interactive-button w-full">Lempar!</button></div>`;
+    }
+    function create2048Game() {
+        const id = `game2048-${Date.now()}`;
+        return `<div class="feature-container text-center" id="${id}"><h3 class="text-lg font-bold">ðŸŽ® Game 2048</h3><div class="flex justify-between items-center my-4"><div class="bg-gray-700 rounded-lg px-4 py-2"><div>SKOR</div><div class="text-xl font-bold" id="score-${id}">0</div></div><button onclick="window.startNew2048Game('${id}')" class="interactive-button">Baru</button></div><div id="game-board-${id}" class="game-board-2048 mx-auto mb-4"></div><p class="text-sm text-gray-400">Gunakan tombol panah atau WASD</p><div id="game-status-${id}" class="mt-4"></div></div>`;
+    }
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+    window.copyToClipboard = (elementId) => {
+        const el = document.getElementById(elementId);
+        const textToCopy = el.tagName === 'TEXTAREA' ? el.value : el.textContent;
+        navigator.clipboard.writeText(textToCopy).then(() => alert('Teks disalin!'));
+    }
+    window.generatePassword = (id) => {
+        const resultEl = document.getElementById(`password-result-${id}`);
+        const length = document.getElementById(`length-${id}`).value;
+        let charset = '';
+        if (document.getElementById(`upper-${id}`).checked) charset += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        if (document.getElementById(`lower-${id}`).checked) charset += 'abcdefghijklmnopqrstuvwxyz';
+        if (document.getElementById(`numbers-${id}`).checked) charset += '0123456789';
+        if (document.getElementById(`symbols-${id}`).checked) charset += '!@#$%^&*()';
+        if (charset === '') { resultEl.textContent = 'Pilih min. 1 set karakter'; return; }
+        resultEl.textContent = new Chance().string({ length, pool: charset });
+    }
+    window.fetchPrayerTimes = async (id) => {
+        const city = document.getElementById(`city-input-${id}`).value.trim();
+        const resultDiv = document.getElementById(`result-${id}`);
+        if (!city) { resultDiv.innerHTML = `<p class="text-red-500">Kota kosong.</p>`; return; }
+        resultDiv.innerHTML = `<p class="text-indigo-400">Mencari...</p>`;
+        try {
+            const cityRes = await fetch(`https://api.myquran.com/v1/sholat/kota/cari/${city}`);
+            const cityData = await cityRes.json();
+            if (!cityData.status || cityData.data.length === 0) throw new Error('Kota tidak ditemukan.');
+            const cityId = cityData.data[0].id;
+            const date = moment().format('YYYY/MM/DD');
+            const prayerRes = await fetch(`https://api.myquran.com/v1/sholat/jadwal/${cityId}/${date}`);
+            const prayerData = await prayerRes.json();
+            const timings = prayerData.data.jadwal;
+            const prayerNames = { imsak: 'Imsak', subuh: 'Subuh', dzuhur: 'Dzuhur', ashar: 'Ashar', maghrib: 'Maghrib', isya: 'Isya' };
+            let tableRows = Object.keys(prayerNames).map(key => `<tr><td class="py-1">${prayerNames[key]}</td><td class="text-right">${timings[key]}</td></tr>`).join('');
+            resultDiv.innerHTML = `<h4 class="font-bold">${prayerData.data.lokasi}</h4><p class="text-sm text-gray-400">${timings.tanggal}</p><table class="w-full mt-2 text-left">${tableRows}</table>`;
+        } catch (error) { resultDiv.innerHTML = `<p class="text-red-500">âŒ Error: ${error.message}</p>`; }
+    }
+    window.updateQRCode = (id) => {
+        const text = document.getElementById(`text-input-${id}`).value;
+        const canvas = document.getElementById(`canvas-${id}`);
+        if (text.trim() === '') { canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); return; }
+        new QRious({ element: canvas, value: text, size: 200, foreground: '#FFFFFF', background: '#1f2937', padding: 10 });
+    }
+    window.updateColorAnalysis = (id, colorValue) => {
+        const textInput = document.getElementById(`text-${id}`), pickerInput = document.getElementById(`picker-${id}`), resultDiv = document.getElementById(`result-${id}`);
+        if (!chroma.valid(colorValue)) { resultDiv.innerHTML = `<p class="text-yellow-400">Kode warna tidak valid.</p>`; return; }
+        if (document.activeElement !== textInput) textInput.value = colorValue;
+        if (document.activeElement !== pickerInput) pickerInput.value = colorValue;
+        const color = chroma(colorValue);
+        resultDiv.innerHTML = `<div class="grid grid-cols-2 gap-2 text-sm"><div><strong>HEX:</strong> <code>${color.hex()}</code><br><strong>RGB:</strong> <code>${color.rgb().join(',')}</code></div><div><strong>Nama:</strong> ${color.name()}<br><strong>Suhu:</strong> ${color.temperature()}K</div></div>`;
+    }
+    window.regeneratePersonality = (id) => { const chance = new Chance(); document.getElementById(`result-${id}`).innerHTML = `<h4 class="text-xl font-bold text-indigo-300">${chance.name()}</h4><ul class="mt-2 text-gray-300 text-sm"><li><strong>Usia:</strong> ${chance.age()}</li><li><strong>Pekerjaan:</strong> ${chance.profession()}</li></ul>`; }
+    window.updateUserChart = (id) => {
+        const dataInput = document.getElementById(`data-${id}`).value, labelsInput = document.getElementById(`labels-${id}`).value, type = document.getElementById(`type-${id}`).value, ctx = document.getElementById(`canvas-${id}`).getContext('2d');
+        const labels = labelsInput.split(',').map(l => l.trim()), datasets = dataInput.split('\n').map((line, i) => { const [label, dataStr] = line.split(':'), data = dataStr.split(',').map(n => parseFloat(n.trim())), colors = ['#4f46e5','#10b981','#f97316','#ef4444']; return { label, data, backgroundColor: colors[i % colors.length] + '80' }; });
+        if (window.activeCharts[id]) window.activeCharts[id].destroy();
+        window.activeCharts[id] = new Chart(ctx, { type, data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#d1d5db' } } }, scales: type==='pie'?{}: { y: { ticks: { color: '#9ca3af' } }, x: { ticks: { color: '#9ca3af' } } } } });
+    }
+    window.searchWikipedia = async (id) => {
+        const query = document.getElementById(`search-input-${id}`).value.trim();
+        const resultDiv = document.getElementById(`result-${id}`);
+        if (!query) return;
+        resultDiv.innerHTML = `<p class="text-indigo-400">Mencari...</p>`;
+        try {
+            const res = await fetch(`https://id.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`);
+            if (!res.ok) throw new Error(`Tidak ada hasil.`);
+            const data = await res.json();
+            resultDiv.innerHTML = `<div class="bg-gray-900 rounded-lg p-4"><h4 class="text-xl font-bold mb-2">${data.title}</h4>${data.thumbnail ? `<img src="${data.thumbnail.source}" alt="${data.title}" class="w-24 h-24 rounded float-right ml-4">` : ''}<p class="text-gray-300">${data.extract}</p><a href="${data.content_urls.desktop.page}" target="_blank" class="text-blue-400">Baca Lengkap</a></div>`;
+        } catch (error) { resultDiv.innerHTML = `<p class="text-red-500">âŒ Error: ${error.message}</p>`; }
+    }
+    window.saveNotepad = (id, num) => { localStorage.setItem(`notepad_${num}`, document.getElementById(`note-content-${id}`).value); document.getElementById(`response-${id}`).innerHTML = `<p class="text-green-400">âœ… Notepad ${num} disimpan!</p>`; }
+    window.addTodoItem = (id) => { const input = document.getElementById(`manual-todo-${id}`), text = input.value.trim(); if (!text) return; const listNum = document.getElementById(`list-select-${id}`).value; const list = JSON.parse(localStorage.getItem(`todo_list_${listNum}`) || '[]'); list.push({ text, completed: false }); localStorage.setItem(`todo_list_${listNum}`, JSON.stringify(list)); document.getElementById(`todo-result-${id}`).innerHTML = `<p class="text-green-400">âœ… Item ditambahkan!</p>`; input.value = ''; window.showTodoListUI(listNum); }
+    window.showTodoListUI = (listNum) => { addMessage('ai', showTodoList(parseInt(listNum))); }
+    window.toggleTodoItem = (listNum, index, isChecked) => { const list = JSON.parse(localStorage.getItem(`todo_list_${listNum}`) || '[]'); if (list[index]) { list[index].completed = isChecked; localStorage.setItem(`todo_list_${listNum}`, JSON.stringify(list)); } }
+    window.deleteTodoItem = (listNum, index) => { const list = JSON.parse(localStorage.getItem(`todo_list_${listNum}`) || '[]'); list.splice(index, 1); localStorage.setItem(`todo_list_${listNum}`, JSON.stringify(list)); window.showTodoListUI(listNum); }
+    window.clearTodoList = (listNum) => { localStorage.setItem(`todo_list_${listNum}`, JSON.stringify([])); window.showTodoListUI(listNum); }
+    window.updateCurrentTime = (id) => { const el = document.getElementById(`current-time-${id}`); if (!el) return; const now = moment(); el.textContent = now.format('HH:mm:ss'); document.getElementById(`current-date-${id}`).textContent = now.format('dddd, DD MMMM YYYY'); setTimeout(() => window.updateCurrentTime(id), 1000); }
+    window.rollDice = (id) => { const btn = document.getElementById(`roll-btn-${id}`); if (btn.disabled) return; btn.disabled = true; const interval = setInterval(() => window.setupDiceVisual(id, Math.floor(Math.random()*6)+1), 80); setTimeout(() => { clearInterval(interval); const final = Math.floor(Math.random()*6)+1; window.setupDiceVisual(id, final); document.getElementById(`dice-result-${id}`).textContent = `Hasil: ${final}`; btn.disabled = false; }, 1000); }
+    window.setupDiceVisual = (id, num) => { const face = document.getElementById(`dice-face-${id}`); if (!face) return; face.innerHTML = ''; const p = {1:['e'],2:['a','b'],3:['a','e','b'],4:['a','c','d','b'],5:['a','c','e','d','b'],6:['a','c','f','g','d','b']}; face.style.gridTemplateAreas = (num === 6) ? '"a . c" "f . g" "d . b"' : '"a . c" ". e ." "d . b"'; p[num].forEach(a => { const d = document.createElement('div'); d.className = `dice-dot ${a}`; face.appendChild(d); }); }
+    let gameStates = {};
+    window.initializeGame2048 = (id) => { gameStates[id] = { board: Array(4).fill(0).map(() => Array(4).fill(0)), score: 0, gameEnded: false }; window.addRandomTile2048(id); window.addRandomTile2048(id); window.updateDisplay2048(id); window.setupKeyboard2048(id); }
+    window.startNew2048Game = (id) => { window.initializeGame2048(id); document.getElementById(`game-status-${id}`).innerHTML = ''; }
+    window.addRandomTile2048 = (id) => { const s = gameStates[id]; const e = []; for (let r=0;r<4;r++) for (let c=0;c<4;c++) if (s.board[r][c]===0) e.push({r,c}); if(e.length>0){const cell=e[Math.floor(Math.random()*e.length)]; s.board[cell.r][cell.c] = Math.random()<0.9?2:4;}}
+    window.updateDisplay2048 = (id) => { const s = gameStates[id], b = document.getElementById(`game-board-${id}`); if (!b) return; b.innerHTML = ''; s.board.forEach(r => r.forEach(v => { const t = document.createElement('div'); t.className = 'tile-2048'; if (v !== 0) { t.textContent = v; t.classList.add(`tile-2048-${v}`); } b.appendChild(t); })); document.getElementById(`score-${id}`).textContent = s.score; }
+    window.setupKeyboard2048 = (id) => { const h = (e) => { if (!gameStates[id] || gameStates[id].gameEnded) return; let m = false; switch (e.key) { case 'ArrowLeft': case 'a': m = window.move2048(id, 'left'); break; case 'ArrowRight': case 'd': m = window.move2048(id, 'right'); break; case 'ArrowUp': case 'w': m = window.move2048(id, 'up'); break; case 'ArrowDown': case 's': m = window.move2048(id, 'down'); break; } if (m) { e.preventDefault(); window.addRandomTile2048(id); window.updateDisplay2048(id); window.checkGameState2048(id); } }; document.removeEventListener('keydown', gameStates[id]?.keyHandler); gameStates[id].keyHandler = h; document.addEventListener('keydown', h); }
+    window.move2048 = (id, dir) => { const s = gameStates[id]; const bCopy = s.board.map(r=>[...r]); const rot = b => b[0].map((_, i)=>b.map(r=>r[i]).reverse()); const slide = r => {let a = r.filter(v=>v); for(let i=0;i<a.length-1;i++){if(a[i]===a[i+1]){a[i]*=2;s.score+=a[i];a.splice(i+1,1);}} return a.concat(Array(4-a.length).fill(0));}; if(dir==='left')s.board=s.board.map(slide); if(dir==='right')s.board=s.board.map(r=>slide(r.reverse()).reverse()); if(dir==='up'){let b=rot(s.board); b=b.map(slide); s.board=rot(rot(rot(b)));} if(dir==='down'){let b=rot(s.board); b=b.map(r=>slide(r.reverse()).reverse()); s.board=rot(rot(rot(b)));} return JSON.stringify(bCopy)!==JSON.stringify(s.board); }
+    window.checkGameState2048 = (id) => { const s = gameStates[id]; let canMove = false, hasEmpty = false; for(let r=0;r<4;r++)for(let c=0;c<4;c++){if(s.board[r][c]===0)hasEmpty=true; if(r<3&&s.board[r][c]===s.board[r+1][c])canMove=true; if(c<3&&s.board[r][c]===s.board[r][c+1])canMove=true;} if(!hasEmpty&&!canMove){s.gameEnded=true; document.getElementById(`game-status-${id}`).innerHTML = `<div class="bg-red-900 text-red-200 p-2 rounded">Game Over!</div>`;}}
+    window.initializeCanvas = (id) => { const canvas = document.getElementById(`canvas-${id}`); if (!canvas) return; const ctx = canvas.getContext('2d'); canvas.width = canvas.parentElement.clientWidth; canvas.height = 400; if (!window.canvasStates) window.canvasStates = {}; window.canvasStates[id] = { drawing: false, color: '#FFFFFF', size: 5, lastX: 0, lastY: 0, isEraser: false }; const state = window.canvasStates[id]; const getPos = (evt) => { const rect = canvas.getBoundingClientRect(), event = evt.touches ? evt.touches[0] : evt; return { x: event.clientX - rect.left, y: event.clientY - rect.top }; }; const startDrawing = (e) => { e.preventDefault(); state.drawing = true; [state.lastX, state.lastY] = [getPos(e).x, getPos(e).y]; }; const stopDrawing = (e) => { e.preventDefault(); state.drawing = false; }; const draw = (e) => { if (!state.drawing) return; e.preventDefault(); const pos = getPos(e); ctx.beginPath(); ctx.moveTo(state.lastX, state.lastY); ctx.lineTo(pos.x, pos.y); ctx.strokeStyle = state.isEraser ? '#374151' : state.color; ctx.lineWidth = state.size; ctx.lineCap = 'round'; ctx.stroke(); [state.lastX, state.lastY] = [pos.x, pos.y]; }; canvas.addEventListener('mousedown', startDrawing); canvas.addEventListener('mouseup', stopDrawing); canvas.addEventListener('mousemove', draw); canvas.addEventListener('touchstart', startDrawing, { passive: false }); canvas.addEventListener('touchend', stopDrawing, { passive: false }); canvas.addEventListener('touchmove', draw, { passive: false }); };
+    window.changeDrawColor = (id) => { const state = window.canvasStates[id]; if (state) { state.color = document.getElementById(`color-picker-${id}`).value; state.isEraser = false; } };
+    window.changeDrawSize = (id) => { const state = window.canvasStates[id]; if (state) state.size = document.getElementById(`brush-size-${id}`).value; };
+    window.setEraserMode = (id) => { const state = window.canvasStates[id]; if (state) state.isEraser = true; };
+    window.clearCanvas = (id) => { const canvas = document.getElementById(`canvas-${id}`); if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); };
+
+    // --- Initial Triggers & Checks ---
+    setTimeout(() => {
+        document.querySelectorAll('.feature-container').forEach(el => {
+            const id = el.id;
+            if (id.startsWith('prayer-')) window.fetchPrayerTimes(id);
+            if (id.startsWith('qr-')) window.updateQRCode(id);
+            if (id.startsWith('color-')) window.updateColorAnalysis(id, '#5e35b1');
+            if (id.startsWith('person-')) window.regeneratePersonality(id);
+            if (id.startsWith('chart-')) window.updateUserChart(id);
+            if (id.startsWith('time-')) window.updateCurrentTime(id);
+            if (id.startsWith('dice-')) window.setupDiceVisual(id, 1);
+            if (id.startsWith('game2048-')) window.initializeGame2048(id);
+            if (id.startsWith('password-')) window.generatePassword(id);
+            if (id.startsWith('draw-')) window.initializeCanvas(id);
+        });
+    }, 500); // Increased delay to ensure all elements are ready
+    checkTimeCapsules();
+    setInterval(checkTimeCapsules, 15000);
+});
+</script>
+</body>
+</html>
